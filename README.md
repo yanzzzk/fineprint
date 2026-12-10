@@ -8,7 +8,7 @@ ranked list of red flags. Every red flag quotes the document, and one click
 takes you to the exact clause, highlighted in the original text. Then ask
 follow-up questions and get answers grounded in the document.
 
-**Live app:** https://fineprint-6xdn43egza-uc.a.run.app · **Demo video:** [docs/demo.mp4](docs/demo.mp4) · **Slides:** [docs/FinePrint-presentation.pptx](docs/FinePrint-presentation.pptx)
+**Live app:** https://fineprint-6xdn43egza-uc.a.run.app (running on OpenAI `gpt-4o-mini`) · **Demo video:** [docs/demo.mp4](docs/demo.mp4) · **Slides:** [docs/FinePrint-presentation.pptx](docs/FinePrint-presentation.pptx)
 
 ![FinePrint report: risk score, key terms and red flags on the left, the source document with highlighted clauses on the right](docs/img/report.png)
 
@@ -144,7 +144,7 @@ app/
   store.py            Report storage: SQLite, Cloud Storage, memory
   ratelimit.py        Sliding-window limiter and daily cap
   static/             The web UI (HTML, CSS, one ES module)
-tests/                68 tests, 96% coverage
+tests/                70 tests, 96% coverage
 tools/record_demo.py  Records the demo video and screenshots from a running instance
 docs/                 Architecture notes, slides, demo video, screenshots
 infra/                Terraform and deploy scripts (see infra/README.md)
@@ -158,10 +158,10 @@ Dockerfile            Multi-stage, non-root production image
 make check          # ruff lint + format check + pytest with coverage
 ```
 
-- 68 tests cover the HTTP API, streaming, quote grounding, file extraction,
+- 70 tests cover the HTTP API, streaming, quote grounding, file extraction,
   rate limiting, storage and both model providers. Provider tests replace the
   SDK client with a recording fake and assert on the exact request sent, so the
-  suite never calls a real model and runs in about a second.
+  suite never calls a real model and runs in about two seconds.
 - Coverage is enforced at 90% in CI (currently 96%).
 - `ruff` handles linting and formatting; configuration lives in `pyproject.toml`.
 
