@@ -11,7 +11,8 @@ services:
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-auto}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      FINEPRINT_MODEL: ${FINEPRINT_MODEL:-claude-opus-5-5}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      FINEPRINT_MODEL: ${FINEPRINT_MODEL:-}
       STORE_BACKEND: sqlite
       DATA_DIR: /data
     volumes:
