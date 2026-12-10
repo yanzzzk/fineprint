@@ -213,13 +213,13 @@ python-docx · vanilla JavaScript and CSS · pytest · ruff · Docker · Terrafo
 Google Cloud Run, Cloud Build, Artifact Registry, Secret Manager and Cloud
 Storage · GitLab CI and GitHub Actions.
 
-As permitted by the assignment, AI coding tools (Claude Code) were used to help
-write the code, tests and infrastructure.
+As permitted by the assignment, AI coding tools were used to help write the
+code, tests and infrastructure.
 
 ## Team
 
 | Member | Contributions |
 | --- | --- |
-| [Your name] ([UNI]) | Project idea, application, tests, infrastructure, deployment, documentation |
+| Yan Li (yl6037) | Project idea, application, tests, infrastructure, deployment, documentation |
 
 Presentation: [docs/FinePrint-presentation.pptx](docs/FinePrint-presentation.pptx) · Demo: [docs/demo.mp4](docs/demo.mp4)
