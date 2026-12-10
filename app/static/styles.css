@@ -77,6 +77,9 @@ a { color: var(--accent); }
 .mode-badge { font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--surface); color: var(--muted); white-space: nowrap; }
 .mode-badge.demo { color: var(--medium); border-color: currentColor; }
+/* On narrow screens the badge shrinks and truncates instead of being clipped. */
+.mode-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .brand { flex: none; }
 .footer { max-width: 1240px; width: 100%; margin: 0 auto; padding: 20px 24px 28px; color: var(--muted);
   font-size: 0.8rem; border-top: 1px solid var(--line); }
 

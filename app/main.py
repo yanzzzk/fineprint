@@ -136,6 +136,10 @@ def create_app(
         title="FinePrint",
         version=settings.app_version,
         description="Plain-English review of contracts and terms, with cited red flags.",
+        # The bundled Swagger/ReDoc pages load scripts from a CDN, which the
+        # Content-Security-Policy forbids. The schema stays at /openapi.json.
+        docs_url=None,
+        redoc_url=None,
     )
     app.add_middleware(RequestContextMiddleware)
     log.info(

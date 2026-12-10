@@ -28,3 +28,6 @@ infra/terraform/tfplan
 .idea/
 .vscode/
 .claude/
+
+# The recorder writes WebM; the MP4 conversion is what gets committed.
+docs/demo.webm
