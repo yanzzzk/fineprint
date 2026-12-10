@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is git-ignored.
+
+project_id = "your-gcp-project-id"
+region     = "us-central1"
+
+# Model backend. The API key itself lives in Secret Manager, never here:
+#   printf '%s' "$KEY" | gcloud secrets create fineprint-llm-key --data-file=-
+llm_provider  = "openai"            # claude | openai | vertex | demo
+llm_secret_id = "fineprint-llm-key" # name of the existing secret
+# model       = "gpt-4o-mini"       # optional override
+
+max_instances      = 2
+daily_analysis_cap = 200

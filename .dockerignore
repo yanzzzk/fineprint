@@ -1,0 +1,6 @@
+# Keep the build context to what the image needs: requirements.txt and app/.
+*
+!requirements.txt
+!app/
+**/__pycache__/
+**/*.pyc

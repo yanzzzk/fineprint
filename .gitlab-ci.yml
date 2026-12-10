@@ -1,0 +1,157 @@
+# FinePrint pipeline:  lint -> test -> build -> deploy -> verify
+#
+# Runs on every merge request and on main. Deployment to Cloud Run is a manual,
+# protected step on main, followed by an automatic smoke test of the live URL.
+#
+# CI/CD variables to set in GitLab (Settings > CI/CD > Variables) for deploy:
+#   GCP_PROJECT_ID   Google Cloud project id
+#   GCP_REGION       e.g. us-central1                      (optional)
+#   GCP_SA_KEY       type "File": JSON key of the deployer service account
+#                    created by infra/terraform (output `deployer_email`)
+
+stages: [lint, test, build, deploy, verify]
+
+default:
+  interruptible: true
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  GCP_REGION: us-central1
+  SERVICE_NAME: fineprint
+
+.python:
+  image: python:3.12-slim
+  cache:
+    key:
+      files: [requirements.txt, requirements-dev.txt]
+    paths: [.cache/pip]
+
+# ----------------------------------------------------------------- lint
+
+ruff:
+  extends: .python
+  stage: lint
+  script:
+    - pip install --quiet "$(grep '^ruff' requirements-dev.txt)"
+    - ruff check --output-format=gitlab --output-file=code-quality.json . || ruff check .
+    - ruff format --check .
+  artifacts:
+    when: always
+    reports:
+      codequality: code-quality.json
+
+terraform-validate:
+  stage: lint
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
+  script:
+    - cd infra/terraform
+    - terraform fmt -check -recursive
+    - terraform init -backend=false -input=false
+    - terraform validate
+  rules:
+    - changes: [infra/terraform/**/*]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+dockerfile-lint:
+  stage: lint
+  image: hadolint/hadolint:latest-debian
+  script:
+    - hadolint --ignore DL3013 --ignore DL3042 Dockerfile
+  rules:
+    - changes: [Dockerfile]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# ----------------------------------------------------------------- test
+
+pytest:
+  extends: .python
+  stage: test
+  variables:
+    LLM_PROVIDER: demo # tests never call a real model
+  script:
+    - pip install --quiet -r requirements-dev.txt
+    - pytest --junitxml=report.xml --cov-report=xml --cov-report=term
+  coverage: '/TOTAL.*?(\d+(?:\.\d+)?)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
+dependency-audit:
+  extends: .python
+  stage: test
+  script:
+    - pip install --quiet pip-audit
+    - pip-audit -r requirements.txt
+  allow_failure: true # reports known CVEs without blocking unrelated changes
+
+# ----------------------------------------------------------------- build
+
+# Kaniko builds the image without a privileged Docker daemon. Merge requests
+# only prove the image builds; main also pushes it to the GitLab registry.
+image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ] || [ -n "$CI_COMMIT_TAG" ]; then
+        mkdir -p /kaniko/.docker
+        printf '{"auths":{"%s":{"username":"%s","password":"%s"}}}' \
+          "$CI_REGISTRY" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" > /kaniko/.docker/config.json
+        DEST="--destination $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA --destination $CI_REGISTRY_IMAGE:latest"
+      else
+        DEST="--no-push"
+      fi
+    - >
+      /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile Dockerfile
+      --build-arg APP_VERSION="$CI_COMMIT_SHORT_SHA" $DEST
+
+# ----------------------------------------------------------------- deploy
+
+.gcloud:
+  image: google/cloud-sdk:slim
+  before_script:
+    - gcloud auth activate-service-account --key-file="$GCP_SA_KEY"
+    - gcloud config set project "$GCP_PROJECT_ID"
+
+deploy-production:
+  extends: .gcloud
+  stage: deploy
+  interruptible: false
+  resource_group: production # never run two deploys at once
+  script:
+    - PROJECT_ID="$GCP_PROJECT_ID" REGION="$GCP_REGION" SERVICE="$SERVICE_NAME"
+      VERSION="$CI_COMMIT_SHORT_SHA" ./infra/scripts/deploy.sh
+    - echo "SERVICE_URL=$(gcloud run services describe "$SERVICE_NAME" --region "$GCP_REGION" --format='value(status.url)')" > deploy.env
+  artifacts:
+    reports:
+      dotenv: deploy.env
+  environment:
+    name: production
+    url: $SERVICE_URL
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GCP_PROJECT_ID
+      when: manual
+
+smoke-test:
+  stage: verify
+  image: curlimages/curl:8.10.1
+  needs: [deploy-production]
+  script:
+    - sh infra/scripts/smoke_test.sh "$SERVICE_URL"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GCP_PROJECT_ID

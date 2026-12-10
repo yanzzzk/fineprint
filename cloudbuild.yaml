@@ -1,0 +1,23 @@
+# Builds the production image on Google Cloud Build and pushes it to Artifact
+# Registry. Invoked by infra/scripts/deploy.sh; no local Docker needed.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg
+      - APP_VERSION=${_VERSION}
+      - --tag
+      - ${_IMAGE}
+      - .
+
+images:
+  - ${_IMAGE}
+
+substitutions:
+  _IMAGE: ""
+  _VERSION: dev
+
+options:
+  logging: CLOUD_LOGGING_ONLY # required when building as a dedicated service account
+
+timeout: 900s

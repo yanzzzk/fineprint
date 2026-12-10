@@ -1,0 +1,20 @@
+# What `gcloud builds submit` uploads. The image needs only Dockerfile,
+# requirements.txt and app/, so leave everything else behind.
+.git
+.gitignore
+.github
+.gitlab-ci.yml
+.venv
+.env
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+report.xml
+__pycache__
+*.pyc
+data
+docs
+tests
+infra
+.claude

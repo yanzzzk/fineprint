@@ -1,0 +1,29 @@
+# Local run that mirrors production: same image, non-root, read-only filesystem.
+#   docker compose up --build   ->  http://localhost:8080
+services:
+  app:
+    build:
+      context: .
+      args:
+        APP_VERSION: local
+    ports:
+      - "8080:8080"
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FINEPRINT_MODEL: ${FINEPRINT_MODEL:-claude-opus-5-5}
+      STORE_BACKEND: sqlite
+      DATA_DIR: /data
+    volumes:
+      - reports:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  reports:

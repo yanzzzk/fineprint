@@ -1,0 +1,54 @@
+# Mirror of the lint and test stages in .gitlab-ci.yml, so the checks also run
+# when the repository is hosted on GitHub. GitLab remains the deploy pipeline.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install --quiet -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+        env:
+          LLM_PROVIDER: demo
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production image
+        run: docker build --build-arg APP_VERSION="${GITHUB_SHA::7}" -t fineprint:ci .
+      - name: Start it and wait for the health check
+        run: |
+          docker run -d --name fineprint -p 8080:8080 --read-only --tmpfs /tmp \
+            -e STORE_BACKEND=memory -e LLM_PROVIDER=demo fineprint:ci
+          for attempt in $(seq 1 20); do
+            curl -fsS http://localhost:8080/health && break
+            sleep 1
+          done
+      - name: Smoke-test the running container
+        run: sh infra/scripts/smoke_test.sh http://localhost:8080
+      - if: always()
+        run: docker logs fineprint
