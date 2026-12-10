@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-import anthropic
 from pydantic import ValidationError
 
 from .config import Settings
@@ -117,6 +116,8 @@ def log_usage(kind: str, model: str, stop_reason: str | None, **tokens: int | No
 @asynccontextmanager
 async def _api_errors() -> AsyncIterator[None]:
     """Translate SDK exceptions into messages a visitor can act on."""
+    import anthropic  # lazy: see ClaudeProvider.for_claude_api
+
     try:
         yield
     except anthropic.AuthenticationError as exc:
@@ -156,6 +157,10 @@ class ClaudeProvider:
 
     @classmethod
     def for_claude_api(cls, settings: Settings) -> ClaudeProvider:
+        # The SDK is imported only when this provider is selected: importing it
+        # takes most of a cold start, which the other providers should not pay.
+        import anthropic
+
         # Zero-arg client: resolves ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an
         # `ant auth login` profile on its own.
         client = anthropic.AsyncAnthropic(timeout=REQUEST_TIMEOUT_SECONDS)
@@ -165,6 +170,8 @@ class ClaudeProvider:
     def for_vertex(cls, settings: Settings) -> ClaudeProvider:
         if not settings.vertex_project:
             raise ValueError("LLM_PROVIDER=vertex requires VERTEX_PROJECT_ID")
+        import anthropic  # lazy: see for_claude_api
+
         client = anthropic.AsyncAnthropicVertex(
             project_id=settings.vertex_project,
             region=settings.vertex_region,
@@ -282,9 +289,6 @@ def has_anthropic_credentials() -> bool:
 
 def build_provider(settings: Settings) -> Provider:
     """Pick the provider. ``auto`` uses whichever credentials are configured."""
-    from .demo import DemoProvider
-    from .openai_provider import OpenAIProvider
-
     choice = settings.llm_provider
     if choice == "auto":
         if has_anthropic_credentials():
@@ -298,5 +302,10 @@ def build_provider(settings: Settings) -> Provider:
     if choice == "vertex":
         return ClaudeProvider.for_vertex(settings)
     if choice == "openai":
+        # Each SDK is imported only for the provider that uses it (cold-start time).
+        from .openai_provider import OpenAIProvider
+
         return OpenAIProvider.from_env(settings)
+    from .demo import DemoProvider
+
     return DemoProvider()

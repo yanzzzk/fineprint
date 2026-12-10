@@ -265,13 +265,15 @@ resource "google_cloud_run_v2_service" "app" {
         }
       }
 
+      # A cold start has to import the model SDK and the storage client before
+      # the port opens, so allow up to two minutes before giving up on a revision.
       startup_probe {
         http_get {
           path = "/health"
         }
         initial_delay_seconds = 1
-        period_seconds        = 3
-        failure_threshold     = 10
+        period_seconds        = 5
+        failure_threshold     = 24
       }
 
       liveness_probe {
