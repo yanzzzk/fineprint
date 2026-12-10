@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinePrint: read the fine print before you sign</title>
+  <meta name="description" content="Paste a lease, contract or terms of service. FinePrint explains it in plain English, flags risky clauses with exact quotes, and answers your questions.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="FinePrint home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <rect x="5" y="3" width="18" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M9 10h10M9 14h10M9 18h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="21" cy="21" r="5.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
+        <path d="M25 25l4 4" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <span>FinePrint</span>
+    </a>
+    <span id="mode-badge" class="mode-badge" hidden></span>
+  </header>
+
+  <main>
+    <!-- 1. Paste or upload -->
+    <section id="view-input" class="view">
+      <div class="hero">
+        <h1>Know what you're signing.</h1>
+        <p class="lede">Paste a lease, contract, offer letter or terms of service. FinePrint explains it in plain English, flags the clauses that could cost you, and answers your questions with quotes from the document.</p>
+      </div>
+
+      <form id="doc-form" class="card composer" novalidate>
+        <label class="sr-only" for="doc-text">Document text</label>
+        <textarea id="doc-text" spellcheck="false" placeholder="Paste the full text of your document here, or drop a PDF, Word or text file."></textarea>
+        <div class="composer-bar">
+          <div class="composer-left">
+            <button type="button" id="upload-btn" class="btn ghost">Upload a file</button>
+            <input type="file" id="file-input" accept=".pdf,.docx,.txt,.md" hidden>
+            <span id="doc-meta" class="muted small"></span>
+          </div>
+          <button type="submit" id="analyze-btn" class="btn primary">Review document</button>
+        </div>
+        <div id="drop-hint" class="drop-hint" hidden>Drop the file to load it</div>
+      </form>
+      <p id="input-error" class="error" role="alert" hidden></p>
+
+      <div class="samples">
+        <span class="muted">No document handy? Try a sample:</span>
+        <div id="sample-list" class="chips"></div>
+      </div>
+
+      <ul class="features">
+        <li><strong>Plain English</strong>What you are agreeing to, the key numbers and dates, and a one-line verdict.</li>
+        <li><strong>Red flags with receipts</strong>Each risky clause is quoted and highlighted in the original text, so you can check it yourself.</li>
+        <li><strong>Ask anything</strong>Follow-up answers come from your document, with the sentence that supports them.</li>
+      </ul>
+    </section>
+
+    <!-- 2. Working -->
+    <section id="view-loading" class="view" hidden aria-live="polite">
+      <div class="card loading-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2 id="loading-title">Reviewing your document</h2>
+        <ol class="steps" id="loading-steps">
+          <li data-step="reading">Reading the document</li>
+          <li data-step="thinking">Weighing each clause</li>
+          <li data-step="writing">Writing your report</li>
+        </ol>
+        <p id="loading-detail" class="muted small"></p>
+      </div>
+    </section>
+
+    <!-- 3. Report -->
+    <section id="view-report" class="view" hidden>
+      <div class="report-head">
+        <div>
+          <p id="report-kicker" class="kicker"></p>
+          <h1 id="report-title"></h1>
+          <p id="report-meta" class="muted small"></p>
+        </div>
+        <div class="report-actions">
+          <button type="button" id="share-btn" class="btn ghost">Copy link</button>
+          <button type="button" id="print-btn" class="btn ghost">Print</button>
+          <a class="btn ghost" href="/">New document</a>
+        </div>
+      </div>
+      <p id="demo-note" class="notice" hidden></p>
+
+      <div class="report-grid">
+        <div id="report-main" class="report-main"></div>
+
+        <aside class="side card">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" id="tab-doc" aria-controls="panel-doc" aria-selected="true">Document</button>
+            <button type="button" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false">Ask a question</button>
+          </div>
+          <div id="panel-doc" class="panel" role="tabpanel" aria-labelledby="tab-doc">
+            <div class="legend small muted">
+              <span><i class="swatch sev-high"></i>High</span>
+              <span><i class="swatch sev-medium"></i>Medium</span>
+              <span><i class="swatch sev-low"></i>Low</span>
+              <span><i class="swatch term"></i>Key term</span>
+            </div>
+            <div id="doc-view" class="doc-view" tabindex="0"></div>
+          </div>
+          <div id="panel-ask" class="panel" role="tabpanel" aria-labelledby="tab-ask" hidden>
+            <div id="chat-log" class="chat-log" aria-live="polite"></div>
+            <div id="chat-starters" class="chips"></div>
+            <form id="chat-form" class="chat-form">
+              <label class="sr-only" for="chat-input">Your question</label>
+              <input id="chat-input" type="text" autocomplete="off" maxlength="2000" placeholder="Ask about this document">
+              <button type="submit" class="btn primary">Ask</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    FinePrint explains what a document says. It is not a lawyer and this is not legal advice.
+    Do not upload documents you are not allowed to share; reports are stored so their link works.
+  </footer>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

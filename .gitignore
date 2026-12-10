@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+report.xml
+htmlcov/
+
+# Local data and secrets
+data/
+.env
+*.key.json
+
+# Terraform
+infra/terraform/.terraform/
+# Generated on one platform only here; CI resolves the provider from versions.tf.
+infra/terraform/.terraform.lock.hcl
+infra/terraform/*.tfstate*
+infra/terraform/*.tfvars
+!infra/terraform/terraform.tfvars.example
+infra/terraform/tfplan
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+.claude/

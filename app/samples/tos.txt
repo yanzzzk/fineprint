@@ -1,0 +1,29 @@
+CLOUDNEST TERMS OF SERVICE
+
+Last updated: October 2, 2026
+
+These Terms of Service are an agreement between CloudNest Technologies, Inc. ("CloudNest") and the person or company creating an account ("Customer"). By creating an account or using the service you accept these Terms.
+
+1. THE SERVICE. CloudNest provides online file storage and photo backup. The service is provided "as is" and CloudNest does not promise that it will be uninterrupted, secure, or free of errors.
+
+2. SUBSCRIPTION AND BILLING. Paid plans are billed annually in advance. The Plus plan costs $119.99 per year. Your subscription will automatically renew each year at the then-current price unless you cancel at least thirty (30) days before the renewal date. CloudNest may change the price of any plan at any time without notice. All payments are non-refundable, including when you cancel partway through a billing period.
+
+3. YOUR CONTENT. You keep ownership of the files you upload. However, you grant CloudNest a perpetual, irrevocable, worldwide, royalty-free license to use, copy, modify, publish, and sublicense your content for any purpose, including advertising and training machine-learning models.
+
+4. PRIVACY. CloudNest collects your name, email address, payment details, device identifiers, location, and the contents and metadata of your files. CloudNest may share or sell your personal information to third parties, including advertising and marketing partners.
+
+5. CHANGES TO THESE TERMS. CloudNest reserves the right to modify these Terms at any time in its sole discretion. Changes take effect when posted. Your continued use of the service means you accept the changed Terms.
+
+6. SUSPENSION AND TERMINATION. CloudNest may suspend or terminate your account at any time, for any reason, without notice. On termination, CloudNest may delete all of your content immediately and has no obligation to provide a copy. You may export your files at any time while your account is active.
+
+7. LIMITATION OF LIABILITY. In no event will CloudNest's total liability to you exceed $50, even if your files are lost, corrupted, or disclosed. CloudNest is not liable for lost profits, lost data, or indirect damages.
+
+8. INDEMNIFICATION. You agree to indemnify CloudNest against any claim, loss, or legal fee arising from your content or your use of the service.
+
+9. DISPUTE RESOLUTION. Any dispute will be resolved by binding arbitration on an individual basis. You waive any right to a jury trial and to bring or join a class action. You must file any claim within six months of the event giving rise to it.
+
+10. INACTIVE ACCOUNTS. Accounts with no sign-in for ninety (90) days may be closed and their content deleted. An inactivity fee of $4.99 per month applies to paid accounts that exceed their storage limit.
+
+11. GOVERNING LAW. These Terms are governed by the laws of the State of Delaware.
+
+12. CONTACT. Questions about these Terms can be sent to legal@cloudnest.example.
