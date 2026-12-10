@@ -1,25 +1,40 @@
 """Record the product demo by driving the real app in Chrome.
 
-    pip install playwright && playwright install ffmpeg
+    pip install playwright
     python tools/record_demo.py https://<service-url>
 
-Writes docs/demo.webm (a captioned walkthrough, about a minute) and the
+Writes docs/demo.mp4 (a captioned, narrated walkthrough, about a minute) and the
 screenshots used in the README and slides to docs/img/. Nothing is mocked: the
 script clicks through whatever instance the URL points at, so the recording
 shows the deployed product, including real model latency.
+
+The narration is the caption text, spoken by the macOS ``say`` command and mixed
+in with ffmpeg. Each caption stays on screen until its line has been spoken, so
+sound and picture cannot drift apart. Without ``say`` the video is silent, and
+without ffmpeg the raw recording is left at docs/demo.webm.
 """
 
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
+import wave
 from pathlib import Path
 
 from playwright.sync_api import Locator, Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 QUESTION = "If I break the lease early, what will it cost me?"
+VOICE = "Samantha"
+GAP_SECONDS = 0.35  # silence left between two spoken lines
+# The review is a live model call, so the wait is real. These lines fill it.
+WAITING_LINES = (
+    "This is a live call to the model, so it takes a few seconds. Progress is streamed.",
+    "The answer must fit a fixed schema, and every quote is then located in the original text.",
+)
 
 # A visible cursor and a caption bar, because recorded video shows neither the
 # mouse pointer nor a narrator. Styles are set through the CSSOM so the app's
@@ -65,19 +80,62 @@ OVERLAY = """
 """
 
 
+class Narration:
+    """One spoken clip per caption, plus the moment each was shown in the video."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.clips: dict[str, tuple[Path, float]] = {}
+        self.cues: list[tuple[float, Path]] = []
+
+    @staticmethod
+    def available() -> bool:
+        return bool(shutil.which("say") and shutil.which("ffmpeg"))
+
+    def clip(self, text: str) -> tuple[Path, float]:
+        """The clip for a line and its length in seconds, synthesised on first use."""
+        if text not in self.clips:
+            path = self.folder / f"line-{len(self.clips):02d}.wav"
+            subprocess.run(
+                ["say", "-v", VOICE, "-o", str(path), "--data-format=LEI16@44100", text],
+                check=True,
+            )
+            with wave.open(str(path)) as audio:
+                seconds = audio.getnframes() / audio.getframerate()
+            self.clips[text] = (path, seconds)
+        return self.clips[text]
+
+
 class Demo:
     """One walkthrough. With ``shots`` set it saves stills instead of pausing for viewers."""
 
-    def __init__(self, page: Page, base: str, shots: Path | None) -> None:
-        self.page, self.base, self.shots = page, base.rstrip("/"), shots
+    def __init__(
+        self, page: Page, base: str, shots: Path | None, voice: Narration | None = None
+    ) -> None:
+        self.page, self.base, self.shots, self.voice = page, base.rstrip("/"), shots, voice
+        self.started = time.monotonic()  # the video starts when its page is created
+        self.voice_free_at = self.started
 
     def pause(self, seconds: float) -> None:
         if not self.shots:
             self.page.wait_for_timeout(int(seconds * 1000))
 
+    def let_voice_finish(self) -> None:
+        self.pause(max(0.0, self.voice_free_at - time.monotonic()))
+
     def caption(self, text: str) -> None:
-        if not self.shots:
-            self.page.evaluate("(text) => window.demoCaption && window.demoCaption(text)", text)
+        if self.shots:
+            # The stills pass doubles as a rehearsal: it synthesises every line, so
+            # the video pass only looks clips up and never waits on the synthesiser.
+            if self.voice:
+                self.voice.clip(text)
+            return
+        if self.voice:
+            self.let_voice_finish()
+            clip, seconds = self.voice.clip(text)
+            self.voice.cues.append((time.monotonic() - self.started, clip))
+            self.voice_free_at = time.monotonic() + seconds + GAP_SECONDS
+        self.page.evaluate("(text) => window.demoCaption && window.demoCaption(text)", text)
 
     def shot(self, name: str) -> None:
         if self.shots:
@@ -116,7 +174,13 @@ class Demo:
         self.click(page.locator("#analyze-btn"))
         self.pause(1.0)
         self.caption("The model reads the whole document and returns a structured report.")
-        page.wait_for_selector("#view-report:not([hidden]) .flag-head", timeout=240_000)
+        report = "#view-report:not([hidden]) .flag-head"
+        for line in WAITING_LINES:  # said only while the model is still working
+            self.let_voice_finish()
+            if not self.shots and page.locator(report).count():
+                break
+            self.caption(line)
+        page.wait_for_selector(report, timeout=240_000)
         page.mouse.move(430, 330, steps=1 if self.shots else 20)
         self.pause(0.8)
         self.shot("report")
@@ -150,37 +214,63 @@ class Demo:
 
         self.caption("FinePrint: know what you are signing.")
         self.pause(2.5)
+        self.let_voice_finish()
+
+
+def encode(recording: Path, cues: list[tuple[float, Path]], out: Path) -> None:
+    """Encode the recording as MP4, mixing each narration clip in at its cue."""
+    command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(recording)]
+    picture = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart"]
+    if not cues:
+        subprocess.run([*command, *picture, "-an", str(out)], check=True)
+        return
+    filters = []
+    for number, (at, clip) in enumerate(cues, start=1):
+        command += ["-i", str(clip)]
+        filters.append(f"[{number}:a]adelay={round(at * 1000)}:all=1[a{number}]")
+    inputs = "".join(f"[a{number}]" for number in range(1, len(cues) + 1))
+    filters.append(f"{inputs}amix=inputs={len(cues)}:normalize=0[voice]")
+    sound = ["-map", "0:v", "-map", "[voice]", "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
+    subprocess.run(
+        [*command, "-filter_complex", ";".join(filters), *sound, *picture, str(out)], check=True
+    )
 
 
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     base = sys.argv[1]
-    images = ROOT / "docs" / "img"
+    docs = ROOT / "docs"
+    images = docs / "img"
     images.mkdir(parents=True, exist_ok=True)
 
-    with sync_playwright() as playwright:
+    with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:
+        voice = Narration(Path(scratch)) if Narration.available() else None
         browser = playwright.chromium.launch(channel="chrome", headless=True)
 
         # Pass 1: crisp stills at 2x for the README and slides.
         stills = browser.new_context(viewport={"width": 1360, "height": 850}, device_scale_factor=2)
-        Demo(stills.new_page(), base, images).run()
+        Demo(stills.new_page(), base, images, voice).run()
         stills.close()
 
-        # Pass 2: the video, with cursor and captions.
-        with tempfile.TemporaryDirectory() as scratch:
-            size = {"width": 1280, "height": 720}
-            video = browser.new_context(
-                viewport=size, record_video_dir=scratch, record_video_size=size
-            )
-            video.add_init_script(OVERLAY)
-            page = video.new_page()
-            Demo(page, base, None).run()
-            video.close()  # finalises the file
-            shutil.move(page.video.path(), ROOT / "docs" / "demo.webm")
+        # Pass 2: the video, with cursor, captions and narration cues.
+        size = {"width": 1280, "height": 720}
+        video = browser.new_context(viewport=size, record_video_dir=scratch, record_video_size=size)
+        video.add_init_script(OVERLAY)
+        page = video.new_page()
+        Demo(page, base, None, voice).run()
+        video.close()  # finalises the file
         browser.close()
 
-    print("Wrote docs/demo.webm and", ", ".join(sorted(p.name for p in images.glob("*.png"))))
+        recording = Path(page.video.path())
+        if shutil.which("ffmpeg"):
+            encode(recording, voice.cues if voice else [], docs / "demo.mp4")
+            written = "docs/demo.mp4" + (" (narrated)" if voice else " (silent)")
+        else:
+            shutil.move(recording, docs / "demo.webm")
+            written = "docs/demo.webm (install ffmpeg to get an MP4)"
+
+    print("Wrote", written, "and", ", ".join(sorted(p.name for p in images.glob("*.png"))))
 
 
 if __name__ == "__main__":

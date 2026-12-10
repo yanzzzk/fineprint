@@ -145,7 +145,7 @@ app/
   ratelimit.py        Sliding-window limiter and daily cap
   static/             The web UI (HTML, CSS, one ES module)
 tests/                70 tests, 96% coverage
-tools/record_demo.py  Records the demo video and screenshots from a running instance
+tools/record_demo.py  Records the narrated demo video and screenshots from a running instance
 docs/                 Architecture notes, slides, demo video, screenshots
 infra/                Terraform and deploy scripts (see infra/README.md)
 .gitlab-ci.yml        Pipeline: lint → test → build → deploy → verify
@@ -222,4 +222,4 @@ code, tests and infrastructure.
 | --- | --- |
 | Yan Li (yl6037) | Project idea, application, tests, infrastructure, deployment, documentation |
 
-Presentation: [docs/FinePrint-presentation.pptx](docs/FinePrint-presentation.pptx) · Demo: [docs/demo.mp4](docs/demo.mp4)
+Presentation: [docs/FinePrint-presentation.pptx](docs/FinePrint-presentation.pptx) (the demo video is embedded on the last slide) · Demo: [docs/demo.mp4](docs/demo.mp4)
