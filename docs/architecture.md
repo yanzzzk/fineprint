@@ -130,7 +130,7 @@ script injection from a malicious document or model response.
 | Whole document in context, no retrieval | Contracts fit in the context window; clauses reference each other, so chunking loses meaning | Upper bound on document size (120k characters) |
 | Streaming over SSE | An analysis takes many seconds; progress keeps the user informed and avoids proxy timeouts | Slightly more client code than a single JSON response |
 | Provider abstraction | Not tied to one vendor; demo mode makes the app testable with no key | A lowest-common-denominator interface |
-| Cloud Run, scale to zero | No servers to patch, costs nothing when idle, HTTPS out of the box | Cold start of a second or two after idle periods |
+| Cloud Run, scale to zero | No servers to patch, costs nothing when idle, HTTPS out of the box | A cold start of several seconds after idle periods (about 7 s measured; each model SDK is imported only for the provider in use to keep it short) |
 | In-memory rate limits | No extra infrastructure | Approximate across instances; instance count is capped to bound this |
 | Capability URLs instead of accounts | Zero-friction sharing, no personal data collected | Anyone with the link can read the report |
 

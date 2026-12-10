@@ -38,7 +38,8 @@ No local Docker is needed: images are built by Cloud Build.
 gcloud auth login
 gcloud auth application-default login
 
-# 1. (optional) store the model API key; skip this to run in demo mode
+# 1. (optional) store the model API key; skip this to run in demo mode.
+#    You are prompted for it; add --from-env to take it from your local .env.
 PROJECT_ID=my-project ./infra/scripts/set_api_key.sh fineprint-llm-key
 
 # 2. create everything and deploy

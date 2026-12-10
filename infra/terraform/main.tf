@@ -288,10 +288,13 @@ resource "google_cloud_run_v2_service" "app" {
   lifecycle {
     # Terraform owns the service's shape; releases (new image tags) are rolled
     # out by infra/scripts/deploy.sh and must not be reverted by `terraform apply`.
+    # `scaling` is a service-level block the API fills in with zeros; instance
+    # limits are set on the template, so leaving it alone keeps plans clean.
     ignore_changes = [
       template[0].containers[0].image,
       client,
       client_version,
+      scaling,
     ]
 
     precondition {
